@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated PocketCloud user profile and default server code.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "defaultServerCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "defaultServerCode", "createdAt", "updatedAt"]
+    },
+    "NetworkNode": {
+      "title": "NetworkNode",
+      "description": "Personal server node registered in the shared Network Hub.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "serverCode": { "type": "string" },
+        "localIp": { "type": "string" },
+        "port": { "type": "integer" },
+        "relayUrl": { "type": "string" },
+        "online": { "type": "boolean" },
+        "batteryPct": { "type": "integer" },
+        "thermalStatus": { "type": "string" },
+        "sharedCount": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "ownerName", "deviceName", "serverCode", "localIp", "port", "relayUrl", "online", "batteryPct", "thermalStatus", "sharedCount", "memberUids", "createdAt", "updatedAt"]
+    },
+    "NodeDirectoryEntry": {
+      "title": "NodeDirectoryEntry",
+      "description": "Server Code resolution record for remote and LAN peer joining.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "serverCode": { "type": "string" },
+        "localIp": { "type": "string" },
+        "port": { "type": "integer" },
+        "relayUrl": { "type": "string" },
+        "online": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "ownerName", "deviceName", "serverCode", "localIp", "port", "relayUrl", "online", "createdAt", "updatedAt"]
+    },
+    "LinkedNode": {
+      "title": "LinkedNode",
+      "description": "Remote or peer node linked by a user into their Hub list.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "serverCode": { "type": "string" },
+        "displayName": { "type": "string" },
+        "host": { "type": "string" },
+        "port": { "type": "integer" },
+        "relayUrl": { "type": "string" },
+        "transport": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "serverCode", "displayName", "host", "port", "relayUrl", "transport", "createdAt", "updatedAt"]
+    },
+    "HubPost": {
+      "title": "HubPost",
+      "description": "Team/friends feed update sharing files or server status.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "message": { "type": "string" },
+        "attachedServerCode": { "type": "string" },
+        "attachedFileName": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorName", "message", "memberUids", "createdAt", "updatedAt"]
+    },
+    "WatchProgress": {
+      "title": "WatchProgress",
+      "description": "Cross-device Continue Watching timestamp sync.",
+      "type": "object",
+      "properties": {
+        "mediaKey": { "type": "string" },
+        "title": { "type": "string" },
+        "positionMs": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mediaKey", "title", "positionMs", "durationMs", "createdAt", "updatedAt"]
+    },
+    "CloudActivityLog": {
+      "title": "CloudActivityLog",
+      "description": "Cloud-synced server activity log entry.",
+      "type": "object",
+      "properties": {
+        "eventType": { "type": "string" },
+        "actorLabel": { "type": "string" },
+        "detail": { "type": "string" },
+        "bytesTransferred": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventType", "actorLabel", "detail", "bytesTransferred", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile and default server code."
+    },
+    "/nodes/{nodeId}": {
+      "schema": { "$ref": "#/entities/NetworkNode" },
+      "description": "Server nodes visible to owner and linked hub members."
+    },
+    "/node_directory/{serverCode}": {
+      "schema": { "$ref": "#/entities/NodeDirectoryEntry" },
+      "description": "Server Code resolution records keyed by serverCode."
+    },
+    "/users/{userId}/linked_nodes/{nodeId}": {
+      "schema": { "$ref": "#/entities/LinkedNode" },
+      "description": "User's saved linked remote or local server nodes."
+    },
+    "/hub_posts/{postId}": {
+      "schema": { "$ref": "#/entities/HubPost" },
+      "description": "Shared network hub social feed updates."
+    },
+    "/users/{userId}/watch_progress/{progressId}": {
+      "schema": { "$ref": "#/entities/WatchProgress" },
+      "description": "Continue Watching playback timestamps."
+    },
+    "/users/{userId}/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/CloudActivityLog" },
+      "description": "User server activity audit events."
+    }
+  }
+}

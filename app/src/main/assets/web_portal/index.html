@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PocketCloud Portal</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #141416;
+      --surface-2: #1c1c1e;
+      --border: #2c2c2e;
+      --text: #ffffff;
+      --muted: #8e8e93;
+      --accent: #0a84ff;
+      --green: #30d158;
+      --red: #ff453a;
+      --radius: 16px;
+    }
+    [data-theme="light"] {
+      --bg: #ffffff;
+      --surface: #f5f5f7;
+      --surface-2: #ffffff;
+      --border: #e5e5ea;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    .mono { font-family: ui-monospace, "Roboto Mono", SFMono-Regular, Menlo, monospace; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); display: inline-block; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 20px 88px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 12px;
+      padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); border: 1px solid color-mix(in srgb, var(--red) 40%, transparent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    input, select {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 14px; font-size: 14px; outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    .login-wrap { max-width: 420px; margin: 64px auto; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .tab {
+      padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 22px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
+    .media-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; cursor: pointer; transition: transform 0.15s ease;
+    }
+    .media-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .poster { width: 100%; aspect-ratio: 16/9; object-fit: cover; background: var(--surface-2); display: block; }
+    .media-body { padding: 12px 14px; }
+    .media-title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .media-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .row-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+    }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent);
+    }
+    .badge.locked { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 820px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; max-height: 90vh; overflow: auto; }
+    video, audio, iframe { width: 100%; border-radius: 12px; background: #000; }
+    .hidden { display: none !important; }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .spacer { flex: 1; }
+    .log-box { font-size: 12px; max-height: 360px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+    .log-entry { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="wsDot"></span>
+      <span>PocketCloud</span>
+      <span class="badge mono" id="codePill">---</span>
+    </div>
+    <div class="row">
+      <button class="btn secondary" onclick="toggleTheme()">Theme</button>
+      <button class="btn secondary hidden" id="logoutBtn" onclick="logout()">Sign out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Login View -->
+    <section id="loginView" class="login-wrap card">
+      <h1 style="font-size:24px;letter-spacing:-0.02em;margin-bottom:6px;">Connect to Node</h1>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:18px;">Enter your PocketCloud Server Code and access PIN, or continue in Read-Only Guest Mode.</p>
+      <div class="list">
+        <div>
+          <label class="stat-label">Server Code</label>
+          <input id="serverCodeInput" class="mono" placeholder="e.g. PC-8421" />
+        </div>
+        <div>
+          <label class="stat-label">Access PIN / Password (optional for Guest)</label>
+          <input id="pinInput" type="password" placeholder="Enter PIN or leave blank for Guest" />
+        </div>
+        <button class="btn" style="justify-content:center;margin-top:6px;" onclick="login(false)">Unlock & Connect</button>
+        <button class="btn secondary" style="justify-content:center;" onclick="login(true)">Continue as Read-Only Guest</button>
+        <p id="loginError" style="color:var(--red);font-size:13px;"></p>
+      </div>
+    </section>
+
+    <!-- Dashboard View -->
+    <section id="appView" class="hidden">
+      <div class="stats">
+        <div class="card"><div class="stat-label">Role</div><div class="stat-val" id="roleStat">--</div></div>
+        <div class="card"><div class="stat-label">Battery & Thermal</div><div class="stat-val" id="healthStat">--</div></div>
+        <div class="card"><div class="stat-label">Active Clients</div><div class="stat-val mono" id="clientsStat">0</div></div>
+        <div class="card"><div class="stat-label">Free Storage</div><div class="stat-val mono" id="storageStat">--</div></div>
+      </div>
+
+      <nav class="tabs">
+        <button class="tab active" data-tab="movies" onclick="switchTab('movies', this)">Movies</button>
+        <button class="tab" data-tab="music" onclick="switchTab('music', this)">Music</button>
+        <button class="tab" data-tab="files" onclick="switchTab('files', this)">Files & Vault</button>
+        <button class="tab" data-tab="logs" onclick="switchTab('logs', this)">Activity Logs</button>
+      </nav>
+
+      <!-- Movies Tab -->
+      <div id="tab-movies">
+        <div class="grid" id="moviesGrid"></div>
+      </div>
+
+      <!-- Music Tab -->
+      <div id="tab-music" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="row">
+            <div>
+              <div id="nowPlayingTitle" style="font-weight:700;">Select a track</div>
+              <div id="nowPlayingArtist" style="font-size:13px;color:var(--muted);">--</div>
+            </div>
+            <div class="spacer"></div>
+          </div>
+          <audio id="audioPlayer" controls style="margin-top:12px;"></audio>
+        </div>
+        <div class="list" id="musicList"></div>
+      </div>
+
+      <!-- Files Tab -->
+      <div id="tab-files" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="row">
+            <input type="file" id="uploadInput" style="max-width:300px;" />
+            <button class="btn" onclick="uploadFile()">Upload to Shared Folder</button>
+            <button class="btn secondary" onclick="promptUnlockFolder()">Unlock Private Folder</button>
+          </div>
+          <p id="uploadStatus" style="font-size:13px;color:var(--muted);margin-top:8px;"></p>
+        </div>
+        <div class="list" id="filesList"></div>
+      </div>
+
+      <!-- Logs Tab -->
+      <div id="tab-logs" class="hidden">
+        <div class="card">
+          <div class="row" style="margin-bottom:12px;">
+            <h3 style="font-size:16px;">Live Server Activity</h3>
+            <span class="badge mono" id="wsBadge">WebSocket Connecting...</span>
+          </div>
+          <div class="log-box mono" id="logsBox"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Player / PDF Modal -->
+  <div class="modal-backdrop" id="previewModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="row" style="margin-bottom:14px;">
+        <h3 id="modalTitle" style="font-size:18px;">Preview</h3>
+        <div class="spacer"></div>
+        <a id="modalDownload" class="btn secondary" download>Download</a>
+        <button class="btn danger" onclick="closeModal()">Close</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    let authToken = localStorage.getItem('pc_token') || '';
+    let unlockToken = localStorage.getItem('pc_unlock') || '';
+    let ws = null;
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    }
+
+    async function api(path, opts = {}) {
+      const headers = Object.assign({}, opts.headers || {});
+      if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+      if (unlockToken) headers['X-PocketCloud-Unlock'] = unlockToken;
+      const res = await fetch(path, Object.assign({}, opts, { headers }));
+      if (!res.ok) throw new Error(await res.text());
+      const ct = res.headers.get('content-type') || '';
+      return ct.includes('application/json') ? res.json() : res.text();
+    }
+
+    async function init() {
+      try {
+        const info = await fetch('/api/hub/public').then(r => r.json());
+        document.getElementById('codePill').textContent = info.serverCode || 'LOCAL';
+        document.getElementById('serverCodeInput').value = info.serverCode || '';
+      } catch (_) {}
+      if (authToken) {
+        try { await loadDashboard(); } catch (_) { logout(); }
+      }
+    }
+
+    async function login(guest) {
+      const code = document.getElementById('serverCodeInput').value.trim();
+      const pin = guest ? '' : document.getElementById('pinInput').value.trim();
+      document.getElementById('loginError').textContent = '';
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ serverCode: code, pin: pin, guest: guest })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Authentication failed');
+        authToken = data.token;
+        localStorage.setItem('pc_token', authToken);
+        await loadDashboard();
+      } catch (e) {
+        document.getElementById('loginError').textContent = e.message;
+      }
+    }
+
+    function logout() {
+      authToken = '';
+      unlockToken = '';
+      localStorage.removeItem('pc_token');
+      localStorage.removeItem('pc_unlock');
+      if (ws) ws.close();
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+    }
+
+    async function loadDashboard() {
+      const summary = await api('/api/hub/summary');
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      document.getElementById('codePill').textContent = summary.serverCode;
+      document.getElementById('roleStat').textContent = summary.role;
+      document.getElementById('healthStat').textContent = `${summary.batteryPct}% • ${summary.thermalStatus}`;
+      document.getElementById('clientsStat').textContent = summary.activeClients;
+      document.getElementById('storageStat').textContent = summary.freeStorageLabel;
+      await Promise.all([loadMovies(), loadMusic(), loadFiles(), loadLogs()]);
+      connectWs();
+    }
+
+    async function loadMovies() {
+      const list = await api('/api/movies');
+      const grid = document.getElementById('moviesGrid');
+      if (!list.length) {
+        grid.innerHTML = '<div class="card" style="grid-column:1/-1;color:var(--muted);">No movies indexed yet. Designate a Movies folder on the host phone.</div>';
+        return;
+      }
+      grid.innerHTML = list.map(m => `
+        <div class="media-card" onclick='openVideo(${JSON.stringify(m)})'>
+          <img class="poster" src="${m.backdropUrl || m.posterUrl || ''}" alt="${m.title}" onerror="this.style.display='none'" />
+          <div class="media-body">
+            <div class="media-title">${m.title}</div>
+            <div class="media-sub">${m.year || ''} • ${m.genres || 'Video'} • ★ ${m.rating || '--'}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadMusic() {
+      const list = await api('/api/music');
+      const el = document.getElementById('musicList');
+      if (!list.length) {
+        el.innerHTML = '<div class="card" style="color:var(--muted);">No music tracks indexed yet.</div>';
+        return;
+      }
+      el.innerHTML = list.map(t => `
+        <div class="row-item">
+          <div>
+            <div style="font-weight:600;">${t.title}</div>
+            <div style="font-size:12px;color:var(--muted);">${t.artist} • ${t.album}</div>
+          </div>
+          <button class="btn" onclick='playTrack(${JSON.stringify(t)})'>Play</button>
+        </div>
+      `).join('');
+    }
+
+    async function loadFiles() {
+      const list = await api('/api/files');
+      const el = document.getElementById('filesList');
+      if (!list.length) {
+        el.innerHTML = '<div class="card" style="color:var(--muted);">No shared files visible for your current access level.</div>';
+        return;
+      }
+      el.innerHTML = list.map(f => `
+        <div class="row-item">
+          <div>
+            <div style="font-weight:600;">${f.name} ${f.locked ? '<span class="badge locked">Unlocked</span>' : ''}</div>
+            <div style="font-size:12px;color:var(--muted);">${f.folderName} • ${f.sizeLabel} • ${f.mimeType}</div>
+          </div>
+          <div class="row">
+            ${f.mimeType.includes('pdf') || f.mimeType.startsWith('image/') || f.mimeType.startsWith('video/') ? `<button class="btn secondary" onclick='previewFile(${JSON.stringify(f)})'>Preview</button>` : ''}
+            <a class="btn" href="/api/download/${encodeURIComponent(f.id)}?token=${encodeURIComponent(authToken)}&unlock=${encodeURIComponent(unlockToken)}">Download</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadLogs() {
+      const logs = await api('/api/logs');
+      const box = document.getElementById('logsBox');
+      box.innerHTML = logs.map(l => `<div class="log-entry">[${l.timeLabel}] ${l.eventType}: ${l.detail}</div>`).join('');
+    }
+
+    function connectWs() {
+      if (ws) ws.close();
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}/ws/activity?token=${encodeURIComponent(authToken)}`);
+      ws.onopen = () => {
+        document.getElementById('wsBadge').textContent = 'WebSocket Live';
+        document.getElementById('wsDot').style.background = 'var(--green)';
+      };
+      ws.onmessage = (ev) => {
+        const box = document.getElementById('logsBox');
+        const div = document.createElement('div');
+        div.className = 'log-entry';
+        div.textContent = ev.data;
+        box.prepend(div);
+      };
+      ws.onclose = () => {
+        document.getElementById('wsBadge').textContent = 'Disconnected';
+        document.getElementById('wsDot').style.background = 'var(--red)';
+      };
+    }
+
+    function openVideo(m) {
+      const url = `/api/stream/${encodeURIComponent(m.id)}?token=${encodeURIComponent(authToken)}&unlock=${encodeURIComponent(unlockToken)}`;
+      document.getElementById('modalTitle').textContent = m.title;
+      document.getElementById('modalDownload').href = `/api/download/${encodeURIComponent(m.id)}?token=${encodeURIComponent(authToken)}&unlock=${encodeURIComponent(unlockToken)}`;
+      document.getElementById('modalBody').innerHTML = `
+        <video controls autoplay playsinline src="${url}"></video>
+        <p style="margin-top:12px;color:var(--muted);font-size:14px;">${m.synopsis || ''}</p>
+      `;
+      document.getElementById('previewModal').classList.add('open');
+    }
+
+    function playTrack(t) {
+      const url = `/api/stream/${encodeURIComponent(t.id)}?token=${encodeURIComponent(authToken)}&unlock=${encodeURIComponent(unlockToken)}`;
+      document.getElementById('nowPlayingTitle').textContent = t.title;
+      document.getElementById('nowPlayingArtist').textContent = `${t.artist} — ${t.album}`;
+      const audio = document.getElementById('audioPlayer');
+      audio.src = url;
+      audio.play();
+    }
+
+    function previewFile(f) {
+      const streamUrl = `/api/stream/${encodeURIComponent(f.id)}?token=${encodeURIComponent(authToken)}&unlock=${encodeURIComponent(unlockToken)}`;
+      document.getElementById('modalTitle').textContent = f.name;
+      document.getElementById('modalDownload').href = `/api/download/${encodeURIComponent(f.id)}?token=${encodeURIComponent(authToken)}&unlock=${encodeURIComponent(unlockToken)}`;
+      if (f.mimeType.includes('pdf')) {
+        document.getElementById('modalBody').innerHTML = `<iframe src="${streamUrl}" style="height:68vh;border:none;background:#fff;"></iframe>`;
+      } else if (f.mimeType.startsWith('image/')) {
+        document.getElementById('modalBody').innerHTML = `<img src="${streamUrl}" style="max-width:100%;border-radius:12px;" />`;
+      } else if (f.mimeType.startsWith('video/')) {
+        document.getElementById('modalBody').innerHTML = `<video controls autoplay src="${streamUrl}"></video>`;
+      }
+      document.getElementById('previewModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBody').innerHTML = '';
+      document.getElementById('previewModal').classList.remove('open');
+    }
+
+    async function uploadFile() {
+      const input = document.getElementById('uploadInput');
+      if (!input.files.length) return;
+      const fd = new FormData();
+      fd.append('file', input.files[0]);
+      document.getElementById('uploadStatus').textContent = 'Uploading...';
+      try {
+        await api('/api/files/upload', { method: 'POST', body: fd });
+        document.getElementById('uploadStatus').textContent = 'Uploaded successfully.';
+        input.value = '';
+        await loadFiles();
+      } catch (e) {
+        document.getElementById('uploadStatus').textContent = 'Upload failed: ' + e.message;
+      }
+    }
+
+    async function promptUnlockFolder() {
+      const pin = prompt('Enter Vault PIN / Password to unlock private folders:');
+      if (!pin) return;
+      try {
+        const res = await api('/api/vault/unlock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin })
+        });
+        unlockToken = res.unlockToken;
+        localStorage.setItem('pc_unlock', unlockToken);
+        await loadFiles();
+        alert('Private vault unlocked for this session.');
+      } catch (e) {
+        alert('Unlock failed: ' + e.message);
+      }
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['movies', 'music', 'files', 'logs'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== id);
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

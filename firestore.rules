@@ -1,0 +1,262 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidServerCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 16 && code.matches('^[A-Za-z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             isValidServerCode(data.defaultServerCode) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNetworkNode(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+             data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80 &&
+             isValidServerCode(data.serverCode) &&
+             data.localIp is string && data.localIp.size() >= 1 && data.localIp.size() <= 64 &&
+             data.port is int && data.port >= 1024 && data.port <= 65535 &&
+             data.relayUrl is string && data.relayUrl.size() <= 300 &&
+             data.online is bool &&
+             data.batteryPct is int && data.batteryPct >= 0 && data.batteryPct <= 100 &&
+             data.thermalStatus is string && data.thermalStatus.size() >= 1 && data.thermalStatus.size() <= 32 &&
+             data.sharedCount is int && data.sharedCount >= 0 && data.sharedCount <= 1000000 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 25 &&
+             data.ownerUid in data.memberUids &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDirectoryEntry(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+             data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80 &&
+             isValidServerCode(data.serverCode) &&
+             data.localIp is string && data.localIp.size() >= 1 && data.localIp.size() <= 64 &&
+             data.port is int && data.port >= 1024 && data.port <= 65535 &&
+             data.relayUrl is string && data.relayUrl.size() <= 300 &&
+             data.online is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLinkedNode(data) {
+      return data.ownerUid is string && data.ownerUid == request.auth.uid &&
+             isValidServerCode(data.serverCode) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.host is string && data.host.size() >= 1 && data.host.size() <= 200 &&
+             data.port is int && data.port >= 1 && data.port <= 65535 &&
+             data.relayUrl is string && data.relayUrl.size() <= 300 &&
+             data.transport is string && data.transport.size() >= 1 && data.transport.size() <= 32 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHubPost(data) {
+      return data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             (!('attachedServerCode' in data) || data.attachedServerCode == null || (data.attachedServerCode is string && data.attachedServerCode.size() <= 20)) &&
+             (!('attachedFileName' in data) || data.attachedFileName == null || (data.attachedFileName is string && data.attachedFileName.size() <= 160)) &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 25 &&
+             data.authorUid in data.memberUids &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWatchProgress(data) {
+      return data.mediaKey is string && data.mediaKey.size() >= 1 && data.mediaKey.size() <= 200 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.positionMs is int && data.positionMs >= 0 &&
+             data.durationMs is int && data.durationMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidActivityLog(data) {
+      return data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 40 &&
+             data.actorLabel is string && data.actorLabel.size() >= 1 && data.actorLabel.size() <= 80 &&
+             data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 400 &&
+             data.bytesTransferred is int && data.bytesTransferred >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 1. User profiles & user-scoped subcollections
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'defaultServerCode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'photoUrl', 'defaultServerCode', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'defaultServerCode', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /linked_nodes/{nodeId} {
+        allow get: if isSignedIn() && isValidId(nodeId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(nodeId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['ownerUid', 'serverCode', 'displayName', 'host', 'port', 'relayUrl', 'transport', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['ownerUid', 'serverCode', 'displayName', 'host', 'port', 'relayUrl', 'transport', 'createdAt', 'updatedAt']) &&
+                         isValidLinkedNode(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(nodeId) &&
+                         request.auth.uid == userId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidLinkedNode(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['serverCode', 'displayName', 'host', 'port', 'relayUrl', 'transport', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(nodeId) && request.auth.uid == userId;
+      }
+
+      match /watch_progress/{progressId} {
+        allow get: if isSignedIn() && isValidId(progressId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(progressId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['mediaKey', 'title', 'positionMs', 'durationMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['mediaKey', 'title', 'positionMs', 'durationMs', 'createdAt', 'updatedAt']) &&
+                         isValidWatchProgress(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(progressId) &&
+                         request.auth.uid == userId &&
+                         incoming().mediaKey == existing().mediaKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidWatchProgress(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'positionMs', 'durationMs', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(progressId) && request.auth.uid == userId;
+      }
+
+      match /activity_logs/{logId} {
+        allow get: if isSignedIn() && isValidId(logId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(logId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['eventType', 'actorLabel', 'detail', 'bytesTransferred', 'createdAt']) &&
+                         incoming().keys().hasOnly(['eventType', 'actorLabel', 'detail', 'bytesTransferred', 'createdAt']) &&
+                         isValidActivityLog(incoming());
+
+        allow delete: if isSignedIn() && isValidId(logId) && request.auth.uid == userId;
+      }
+    }
+
+    // 2. Network Hub Nodes (owner writes; memberUids can read)
+    match /nodes/{nodeId} {
+      allow get: if isSignedIn() && isValidId(nodeId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(nodeId) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().keys().hasAll(['ownerUid', 'ownerName', 'deviceName', 'serverCode', 'localIp', 'port', 'relayUrl', 'online', 'batteryPct', 'thermalStatus', 'sharedCount', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'ownerName', 'deviceName', 'serverCode', 'localIp', 'port', 'relayUrl', 'online', 'batteryPct', 'thermalStatus', 'sharedCount', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       isValidNetworkNode(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(nodeId) &&
+                       existing().ownerUid == request.auth.uid &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidNetworkNode(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['ownerName', 'deviceName', 'serverCode', 'localIp', 'port', 'relayUrl', 'online', 'batteryPct', 'thermalStatus', 'sharedCount', 'memberUids', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(nodeId) && existing().ownerUid == request.auth.uid;
+    }
+
+    // 3. Server Code Directory (single-doc get by exact code; list restricted to owner)
+    match /node_directory/{serverCode} {
+      allow get: if isSignedIn() && isValidServerCode(serverCode);
+      allow list: if isSignedIn() && existing().ownerUid == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidServerCode(serverCode) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().serverCode == serverCode &&
+                       incoming().keys().hasAll(['ownerUid', 'ownerName', 'deviceName', 'serverCode', 'localIp', 'port', 'relayUrl', 'online', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'ownerName', 'deviceName', 'serverCode', 'localIp', 'port', 'relayUrl', 'online', 'createdAt', 'updatedAt']) &&
+                       isValidDirectoryEntry(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidServerCode(serverCode) &&
+                       existing().ownerUid == request.auth.uid &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().serverCode == existing().serverCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidDirectoryEntry(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['ownerName', 'deviceName', 'localIp', 'port', 'relayUrl', 'online', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidServerCode(serverCode) && existing().ownerUid == request.auth.uid;
+    }
+
+    // 4. Team & Friends Feed Posts
+    match /hub_posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().authorUid == request.auth.uid &&
+                       incoming().keys().hasAll(['authorUid', 'authorName', 'message', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorUid', 'authorName', 'message', 'attachedServerCode', 'attachedFileName', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       isValidHubPost(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       existing().authorUid == request.auth.uid &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidHubPost(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['message', 'attachedServerCode', 'attachedFileName', 'memberUids', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorUid == request.auth.uid;
+    }
+  }
+}

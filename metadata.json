@@ -1,0 +1,6 @@
+{
+  "name": "PocketCloud",
+  "description": "Personal cloud, Ktor HTTP 206 media server, proximity networking hub, and companion web portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
